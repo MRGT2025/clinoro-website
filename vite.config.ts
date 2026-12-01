@@ -89,6 +89,12 @@ export default defineConfig(async () => {
   return {
     define: {
       __CLINORO_TRUSTED_SITES_AUTH__: JSON.stringify(isTrustedSitesBuild),
+      // Public HTML cache generation: a new deploy never serves pages rendered by the previous build.
+      __CLINORO_BUILD_ID__: JSON.stringify(
+        process.env.WORKERS_CI_COMMIT_SHA?.trim() ||
+          process.env.CLINORO_BUILD_ID?.trim() ||
+          String(Date.now()),
+      ),
     },
     server: {
       host: "0.0.0.0",
