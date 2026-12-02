@@ -52,7 +52,9 @@
   "overrides": {
     "vinext": {
       "image-size": "2.0.3"
-    }
+    },
+    "ws": "8.23.1",
+    "cross-spawn": "7.1.2"
   },
   "type": "module"
 }

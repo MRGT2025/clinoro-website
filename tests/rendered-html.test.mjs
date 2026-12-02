@@ -360,7 +360,8 @@ test("blog posts are present in initial HTML without client-side filtering", asy
   const response = await request("/blog");
   const html = await response.text();
   assert.equal(response.status, 200);
-  assert.equal((html.match(/<article class="blog-card/g) ?? []).length, 114);
+  assert.equal((html.match(/<article class="blog-card/g) ?? []).length, 115);
+  assert.match(html, /پرینت یک‌خطی کافی نیست؛ ۱۰ شرط خرید اتورفراکتومتر–کراتومتر در ایران/);
   assert.match(html, /تصویر دمو، کیفیت بالینی نیست؛ ۱۰ شرط خرید و تحویل دستگاه سونوگرافی در ایران/);
   assert.match(html, /سامانه PCR را با تعداد چاهک نخرید؛ ۱۰ شرط خرید جهانی تشخیص مولکولی/);
   assert.match(html, /دمای خروجی، دمای بیمار نیست؛ هشت شرط خرید گرم‌کنندهٔ بیمار/);
@@ -3162,7 +3163,7 @@ test("discovery files expose public routes and protect admin paths", async () =>
       /<loc>(https:\/\/clinoromedical\.com\/blog\/[^<]+)<\/loc>/g,
     ),
   ].map((match) => match[1]);
-  assert.equal(blogUrls.length, 114);
+  assert.equal(blogUrls.length, 115);
   assert.equal(new Set(blogUrls).size, blogUrls.length);
   assert.match(
     sitemap,
@@ -4213,6 +4214,39 @@ test("Iran hemodialysis machine guide validates fluid balance, alarms and daily 
   assert.ok(refs);
   assert.equal((refs.match(/<p>/g) || []).length, 1);
   assert.equal((refs.match(/href="https?:/g) || []).length, 11);
+  for (const route of ["/blog", "/sitemap.xml"]) {
+    const page = await (await request(route)).text();
+    assert.ok(page.includes(`/blog/${slug}`), route);
+    if (route === "/sitemap.xml") assert.equal(page.split(`<loc>https://clinoromedical.com/blog/${slug}</loc>`).length, 2);
+  }
+});
+
+test("Iran autorefractor keratometer guide validates both measurement channels and daily discovery", async () => {
+  const slug = "iran-autorefractor-keratometer-procurement-acceptance";
+  const response = await request(`/blog/${slug}`);
+  const html = await response.text();
+  assert.equal(response.status, 200);
+  for (const text of [
+    "پرینت یک‌خطی کافی نیست",
+    "ISO 10342:2010",
+    "ISO 10343:2014",
+    "چشم مدل",
+    "Sphere/Cylinder/Axis",
+    "هزینهٔ هر اندازه‌گیری قابل‌استفاده",
+    "2026-12-02T09:05:10+03:30",
+  ]) assert.ok(html.includes(text), text);
+  assert.match(html, new RegExp(`rel="canonical" href="https://clinoromedical.com/blog/${slug}"`));
+  assert.match(html, new RegExp(`<meta property="og:url" content="https://clinoromedical.com/blog/${slug}"`));
+  assert.match(html, /"@type":"Article"/);
+  assert.match(html, /مهندس تجهیزات پزشکی و اپتومتریست ایرانی/);
+  const body = html.match(/<div class="blog-article-body">([\s\S]*?)<\/div>/)?.[1];
+  assert.ok(body);
+  assert.doesNotMatch(body, /href="https?:|\*\*|<p># /);
+  assert.match(body, /href="\/procurement"/);
+  const refs = html.match(/<section class="blog-references"[^>]*>([\s\S]*?)<\/section>/)?.[1];
+  assert.ok(refs);
+  assert.equal((refs.match(/<p>/g) || []).length, 1);
+  assert.equal((refs.match(/href="https?:/g) || []).length, 8);
   for (const route of ["/", "/blog", "/sitemap.xml"]) {
     const page = await (await request(route)).text();
     assert.ok(page.includes(`/blog/${slug}`), route);
