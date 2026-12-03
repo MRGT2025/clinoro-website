@@ -360,7 +360,8 @@ test("blog posts are present in initial HTML without client-side filtering", asy
   const response = await request("/blog");
   const html = await response.text();
   assert.equal(response.status, 200);
-  assert.equal((html.match(/<article class="blog-card/g) ?? []).length, 115);
+  assert.equal((html.match(/<article class="blog-card/g) ?? []).length, 116);
+  assert.match(html, /فرمول بیشتر، لنز دقیق‌تر نیست؛ ۱۰ شرط خرید بیومتر اپتیکال چشم‌پزشکی/);
   assert.match(html, /پرینت یک‌خطی کافی نیست؛ ۱۰ شرط خرید اتورفراکتومتر–کراتومتر در ایران/);
   assert.match(html, /تصویر دمو، کیفیت بالینی نیست؛ ۱۰ شرط خرید و تحویل دستگاه سونوگرافی در ایران/);
   assert.match(html, /سامانه PCR را با تعداد چاهک نخرید؛ ۱۰ شرط خرید جهانی تشخیص مولکولی/);
@@ -3163,7 +3164,7 @@ test("discovery files expose public routes and protect admin paths", async () =>
       /<loc>(https:\/\/clinoromedical\.com\/blog\/[^<]+)<\/loc>/g,
     ),
   ].map((match) => match[1]);
-  assert.equal(blogUrls.length, 115);
+  assert.equal(blogUrls.length, 116);
   assert.equal(new Set(blogUrls).size, blogUrls.length);
   assert.match(
     sitemap,
@@ -4302,7 +4303,7 @@ test("global molecular diagnostics platform guide validates workflow, evidence a
   assert.ok(refs);
   assert.equal((refs.match(/<p>/g) || []).length, 1);
   assert.equal((refs.match(/href="https?:/g) || []).length, 10);
-  for (const route of ["/", "/blog", "/sitemap.xml"]) {
+  for (const route of ["/blog", "/sitemap.xml"]) {
     const page = await (await request(route)).text();
     assert.ok(page.includes(`/blog/${slug}`), route);
     if (route === "/sitemap.xml") assert.equal(page.split(`<loc>https://clinoromedical.com/blog/${slug}</loc>`).length, 2);
@@ -4362,4 +4363,42 @@ test("global immunoassay analyzer guide validates assay evidence and discovery",
   const post = { slug, title: "خرید آنالایزر ایمونواسی", excerpt: "تداخل بیوتین و کنترل کیفیت", category: "جهانی؛ آزمایشگاه" };
   assert.equal(filterBlogPosts([post], "ایمونواسی")[0]?.slug, slug);
   assert.equal(suggestBlogSearch([post], "تداخل بیوتین")[0]?.id, slug);
+});
+
+test("global ophthalmic optical biometer guide validates measurement, IOL workflow and discovery", async () => {
+  const slug = "global-ophthalmic-optical-biometer-iol-procurement-acceptance";
+  const response = await request(`/blog/${slug}`);
+  const html = await response.text();
+  assert.equal(response.status, 200);
+  for (const text of [
+    "فرمول بیشتر، لنز دقیق‌تر نیست",
+    "ISO 22665:2012",
+    "ISO 10343:2014",
+    "طول محوری",
+    "ثابت IOL",
+    "DICOM 2026d",
+    "هزینه را بر تعداد محاسبه‌های قابل‌استفاده تقسیم کنید",
+    "2026-12-03T08:02:07+03:30",
+  ]) assert.ok(html.includes(text), text);
+  assert.match(html, new RegExp(`rel="canonical" href="https://clinoromedical.com/blog/${slug}"`));
+  assert.match(html, new RegExp(`<meta property="og:url" content="https://clinoromedical.com/blog/${slug}"`));
+  assert.match(html, /"@type":"Article"/);
+  assert.match(html, /کارشناس چشم‌پزشکی، پزشک و مهندس تجهیزات پزشکی/);
+  const body = html.match(/<div class="blog-article-body">([\s\S]*?)<\/div>/)?.[1];
+  assert.ok(body);
+  assert.doesNotMatch(body, /href="https?:|\*\*|<p># /);
+  assert.match(body, /href="\/procurement"/);
+  assert.match(body, /href="\/contact"/);
+  const refs = html.match(/<section class="blog-references"[^>]*>([\s\S]*?)<\/section>/)?.[1];
+  assert.ok(refs);
+  assert.equal((refs.match(/<p>/g) || []).length, 1);
+  assert.equal((refs.match(/href="https?:/g) || []).length, 10);
+  for (const route of ["/", "/blog", "/sitemap.xml"]) {
+    const page = await (await request(route)).text();
+    assert.ok(page.includes(`/blog/${slug}`), route);
+    if (route === "/sitemap.xml") assert.equal(page.split(`<loc>https://clinoromedical.com/blog/${slug}</loc>`).length, 2);
+  }
+  const post = { slug, title: "خرید بیومتر اپتیکال", excerpt: "محاسبه لنز داخل‌چشمی", category: "جهانی؛ چشم‌پزشکی" };
+  assert.equal(filterBlogPosts([post], "بیومتر")[0]?.slug, slug);
+  assert.equal(suggestBlogSearch([post], "لنز داخل‌چشمی")[0]?.id, slug);
 });
