@@ -360,7 +360,8 @@ test("blog posts are present in initial HTML without client-side filtering", asy
   const response = await request("/blog");
   const html = await response.text();
   assert.equal(response.status, 200);
-  assert.equal((html.match(/<article class="blog-card/g) ?? []).length, 116);
+  assert.equal((html.match(/<article class="blog-card/g) ?? []).length, 117);
+  assert.match(html, /تصویر خوب، دز درست نیست؛ ۱۰ شرط خرید رادیوگرافی دیجیتال سیار در ایران/);
   assert.match(html, /فرمول بیشتر، لنز دقیق‌تر نیست؛ ۱۰ شرط خرید بیومتر اپتیکال چشم‌پزشکی/);
   assert.match(html, /پرینت یک‌خطی کافی نیست؛ ۱۰ شرط خرید اتورفراکتومتر–کراتومتر در ایران/);
   assert.match(html, /تصویر دمو، کیفیت بالینی نیست؛ ۱۰ شرط خرید و تحویل دستگاه سونوگرافی در ایران/);
@@ -3164,7 +3165,7 @@ test("discovery files expose public routes and protect admin paths", async () =>
       /<loc>(https:\/\/clinoromedical\.com\/blog\/[^<]+)<\/loc>/g,
     ),
   ].map((match) => match[1]);
-  assert.equal(blogUrls.length, 116);
+  assert.equal(blogUrls.length, 117);
   assert.equal(new Set(blogUrls).size, blogUrls.length);
   assert.match(
     sitemap,
@@ -4248,7 +4249,7 @@ test("Iran autorefractor keratometer guide validates both measurement channels a
   assert.ok(refs);
   assert.equal((refs.match(/<p>/g) || []).length, 1);
   assert.equal((refs.match(/href="https?:/g) || []).length, 8);
-  for (const route of ["/", "/blog", "/sitemap.xml"]) {
+  for (const route of ["/blog", "/sitemap.xml"]) {
     const page = await (await request(route)).text();
     assert.ok(page.includes(`/blog/${slug}`), route);
     if (route === "/sitemap.xml") assert.equal(page.split(`<loc>https://clinoromedical.com/blog/${slug}</loc>`).length, 2);
@@ -4329,7 +4330,7 @@ test("daily Iran ultrasound procurement guide validates acceptance, DICOM, safet
   assert.ok(refs);
   assert.equal((refs.match(/<p>/g) || []).length, 1);
   assert.equal((refs.match(/href="https?:/g) || []).length, 11);
-  for (const route of ["/", "/blog", "/sitemap.xml"]) {
+  for (const route of ["/blog", "/sitemap.xml"]) {
     const page = await (await request(route)).text();
     assert.ok(page.includes(`/blog/${slug}`), route);
     if (route === "/sitemap.xml") assert.equal(page.split(`<loc>https://clinoromedical.com/blog/${slug}</loc>`).length, 2);
@@ -4401,4 +4402,42 @@ test("global ophthalmic optical biometer guide validates measurement, IOL workfl
   const post = { slug, title: "خرید بیومتر اپتیکال", excerpt: "محاسبه لنز داخل‌چشمی", category: "جهانی؛ چشم‌پزشکی" };
   assert.equal(filterBlogPosts([post], "بیومتر")[0]?.slug, slug);
   assert.equal(suggestBlogSearch([post], "لنز داخل‌چشمی")[0]?.id, slug);
+});
+
+test("daily Iran mobile digital radiography guide validates radiation, detector, workflow and discovery", async () => {
+  const slug = "iran-mobile-digital-radiography-procurement-acceptance";
+  const response = await request(`/blog/${slug}`);
+  const html = await response.text();
+  assert.equal(response.status, 200);
+  for (const text of [
+    "تصویر خوب، دز درست نیست",
+    "IEC 60601-2-54:2022",
+    "IEC 61223-3-8:2024",
+    "دتکتور DR",
+    "EI/DI",
+    "DICOM Digital X-Ray Image IOD",
+    "هزینه را بر تعداد تصاویر قابل‌گزارش تقسیم کنید",
+    "2026-12-04T08:02:33+03:30",
+  ]) assert.ok(html.includes(text), text);
+  assert.match(html, new RegExp(`rel="canonical" href="https://clinoromedical.com/blog/${slug}"`));
+  assert.match(html, new RegExp(`<meta property="og:url" content="https://clinoromedical.com/blog/${slug}"`));
+  assert.match(html, /"@type":"Article"/);
+  assert.match(html, /مهندس تجهیزات پزشکی و کارشناس رادیولوژی ایرانی/);
+  const body = html.match(/<div class="blog-article-body">([\s\S]*?)<\/div>/)?.[1];
+  assert.ok(body);
+  assert.doesNotMatch(body, /href="https?:|\*\*|<p># /);
+  assert.match(body, /href="\/procurement"/);
+  assert.match(body, /href="\/contact"/);
+  const refs = html.match(/<section class="blog-references"[^>]*>([\s\S]*?)<\/section>/)?.[1];
+  assert.ok(refs);
+  assert.equal((refs.match(/<p>/g) || []).length, 1);
+  assert.equal((refs.match(/href="https?:/g) || []).length, 11);
+  for (const route of ["/", "/blog", "/sitemap.xml"]) {
+    const page = await (await request(route)).text();
+    assert.ok(page.includes(`/blog/${slug}`), route);
+    if (route === "/sitemap.xml") assert.equal(page.split(`<loc>https://clinoromedical.com/blog/${slug}</loc>`).length, 2);
+  }
+  const post = { slug, title: "خرید رادیوگرافی دیجیتال سیار", excerpt: "دتکتور DR و شاخص مواجهه", category: "ایران؛ تصویربرداری" };
+  assert.equal(filterBlogPosts([post], "رادیوگرافی سیار")[0]?.slug, slug);
+  assert.equal(suggestBlogSearch([post], "دتکتور DR")[0]?.id, slug);
 });
