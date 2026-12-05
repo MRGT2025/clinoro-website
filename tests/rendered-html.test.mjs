@@ -360,7 +360,8 @@ test("blog posts are present in initial HTML without client-side filtering", asy
   const response = await request("/blog");
   const html = await response.text();
   assert.equal(response.status, 200);
-  assert.equal((html.match(/<article class="blog-card/g) ?? []).length, 117);
+  assert.equal((html.match(/<article class="blog-card/g) ?? []).length, 118);
+  assert.match(html, /باتری روشن، انتقال ایمن نیست؛ ۱۰ شرط خرید ونتیلاتور ترانسپورت/);
   assert.match(html, /تصویر خوب، دز درست نیست؛ ۱۰ شرط خرید رادیوگرافی دیجیتال سیار در ایران/);
   assert.match(html, /فرمول بیشتر، لنز دقیق‌تر نیست؛ ۱۰ شرط خرید بیومتر اپتیکال چشم‌پزشکی/);
   assert.match(html, /پرینت یک‌خطی کافی نیست؛ ۱۰ شرط خرید اتورفراکتومتر–کراتومتر در ایران/);
@@ -3165,7 +3166,7 @@ test("discovery files expose public routes and protect admin paths", async () =>
       /<loc>(https:\/\/clinoromedical\.com\/blog\/[^<]+)<\/loc>/g,
     ),
   ].map((match) => match[1]);
-  assert.equal(blogUrls.length, 117);
+  assert.equal(blogUrls.length, 118);
   assert.equal(new Set(blogUrls).size, blogUrls.length);
   assert.match(
     sitemap,
@@ -4440,4 +4441,42 @@ test("daily Iran mobile digital radiography guide validates radiation, detector,
   const post = { slug, title: "خرید رادیوگرافی دیجیتال سیار", excerpt: "دتکتور DR و شاخص مواجهه", category: "ایران؛ تصویربرداری" };
   assert.equal(filterBlogPosts([post], "رادیوگرافی سیار")[0]?.slug, slug);
   assert.equal(suggestBlogSearch([post], "دتکتور DR")[0]?.id, slug);
+});
+
+test("global transport ventilator guide validates breathing, resources, route and discovery", async () => {
+  const slug = "global-transport-ventilator-procurement-acceptance";
+  const response = await request(`/blog/${slug}`);
+  const html = await response.text();
+  assert.equal(response.status, 200);
+  for (const text of [
+    "باتری روشن، انتقال ایمن نیست",
+    "ISO 80601-2-84:2023",
+    "IEC 60601-1-12:2014",
+    "بودجهٔ اکسیژن",
+    "ریهٔ آزمایشی",
+    "Route test",
+    "قیمت را به هر ساعت انتقال ایمن تبدیل کنید",
+    "2026-12-05T08:00:00+03:30",
+  ]) assert.ok(html.includes(text), text);
+  assert.match(html, new RegExp(`rel="canonical" href="https://clinoromedical.com/blog/${slug}"`));
+  assert.match(html, new RegExp(`<meta property="og:url" content="https://clinoromedical.com/blog/${slug}"`));
+  assert.match(html, /"@type":"Article"/);
+  assert.match(html, /مهندس تجهیزات پزشکی و پزشک مراقبت ویژه/);
+  const body = html.match(/<div class="blog-article-body">([\s\S]*?)<\/div>/)?.[1];
+  assert.ok(body);
+  assert.doesNotMatch(body, /href="https?:|\*\*|<p># /);
+  assert.match(body, /href="\/procurement"/);
+  assert.match(body, /href="\/contact"/);
+  const refs = html.match(/<section class="blog-references"[^>]*>([\s\S]*?)<\/section>/)?.[1];
+  assert.ok(refs);
+  assert.equal((refs.match(/<p>/g) || []).length, 1);
+  assert.equal((refs.match(/href="https?:/g) || []).length, 11);
+  for (const route of ["/", "/blog", "/sitemap.xml"]) {
+    const page = await (await request(route)).text();
+    assert.ok(page.includes(`/blog/${slug}`), route);
+    if (route === "/sitemap.xml") assert.equal(page.split(`<loc>https://clinoromedical.com/blog/${slug}</loc>`).length, 2);
+  }
+  const post = { slug, title: "خرید ونتیلاتور ترانسپورت", excerpt: "باتری و بودجه اکسیژن", category: "جهانی؛ انتقال بیمار" };
+  assert.equal(filterBlogPosts([post], "ونتیلاتور ترانسپورت")[0]?.slug, slug);
+  assert.equal(suggestBlogSearch([post], "بودجه اکسیژن")[0]?.id, slug);
 });

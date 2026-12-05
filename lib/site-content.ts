@@ -1,4 +1,5 @@
 import { ensureDatabase, getD1 } from "../db";
+import { dailyBlogPosts20261205 } from "./daily-blog-posts-2026-12-05";
 import { dailyBlogPosts20261204 } from "./daily-blog-posts-2026-12-04";
 import { dailyBlogPosts20261203 } from "./daily-blog-posts-2026-12-03";
 import { dailyBlogPosts20261202 } from "./daily-blog-posts-2026-12-02";
@@ -1457,6 +1458,7 @@ export const defaultSiteContent: SiteContent = {
     ],
   },
   blogPosts: [
+    ...dailyBlogPosts20261205,
     ...dailyBlogPosts20261204,
     ...dailyBlogPosts20261203,
     ...dailyBlogPosts20261202,
