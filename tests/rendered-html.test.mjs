@@ -360,7 +360,7 @@ test("blog posts are present in initial HTML without client-side filtering", asy
   const response = await request("/blog");
   const html = await response.text();
   assert.equal(response.status, 200);
-  assert.equal((html.match(/<article class="blog-card/g) ?? []).length, 118);
+  assert.equal((html.match(/<article class="blog-card/g) ?? []).length, 119);
   assert.match(html, /باتری روشن، انتقال ایمن نیست؛ ۱۰ شرط خرید ونتیلاتور ترانسپورت/);
   assert.match(html, /تصویر خوب، دز درست نیست؛ ۱۰ شرط خرید رادیوگرافی دیجیتال سیار در ایران/);
   assert.match(html, /فرمول بیشتر، لنز دقیق‌تر نیست؛ ۱۰ شرط خرید بیومتر اپتیکال چشم‌پزشکی/);
@@ -3166,7 +3166,7 @@ test("discovery files expose public routes and protect admin paths", async () =>
       /<loc>(https:\/\/clinoromedical\.com\/blog\/[^<]+)<\/loc>/g,
     ),
   ].map((match) => match[1]);
-  assert.equal(blogUrls.length, 118);
+  assert.equal(blogUrls.length, 119);
   assert.equal(new Set(blogUrls).size, blogUrls.length);
   assert.match(
     sitemap,
@@ -4395,7 +4395,7 @@ test("global ophthalmic optical biometer guide validates measurement, IOL workfl
   assert.ok(refs);
   assert.equal((refs.match(/<p>/g) || []).length, 1);
   assert.equal((refs.match(/href="https?:/g) || []).length, 10);
-  for (const route of ["/", "/blog", "/sitemap.xml"]) {
+  for (const route of ["/blog", "/sitemap.xml"]) {
     const page = await (await request(route)).text();
     assert.ok(page.includes(`/blog/${slug}`), route);
     if (route === "/sitemap.xml") assert.equal(page.split(`<loc>https://clinoromedical.com/blog/${slug}</loc>`).length, 2);
@@ -4479,4 +4479,47 @@ test("global transport ventilator guide validates breathing, resources, route an
   const post = { slug, title: "خرید ونتیلاتور ترانسپورت", excerpt: "باتری و بودجه اکسیژن", category: "جهانی؛ انتقال بیمار" };
   assert.equal(filterBlogPosts([post], "ونتیلاتور ترانسپورت")[0]?.slug, slug);
   assert.equal(suggestBlogSearch([post], "بودجه اکسیژن")[0]?.id, slug);
+});
+
+test("daily Iran automated blood culture guide validates bottles, workflow, quality and discovery", async () => {
+  const slug = "iran-automated-blood-culture-system-procurement-acceptance";
+  const response = await request(`/blog/${slug}`);
+  const html = await response.text();
+  assert.equal(response.status, 200);
+  for (const text of [
+    "چراغ مثبت، کشت خون قابل‌اقدام نیست",
+    "ISO 15189:2022",
+    "CLSI M47",
+    "Time to Detection",
+    "Single-set",
+    "Set قابل‌اقدام",
+    "قرارداد بطری",
+    "2026-12-10T11:10:55+03:30",
+  ]) assert.ok(html.includes(text), text);
+  assert.match(html, new RegExp(`rel="canonical" href="https://clinoromedical.com/blog/${slug}"`));
+  assert.match(html, new RegExp(`<meta property="og:url" content="https://clinoromedical.com/blog/${slug}"`));
+  assert.match(html, /"@type":"Article"/);
+  assert.match(html, /مهندس تجهیزات پزشکی و کارشناس میکروب‌شناسی ایرانی/);
+  const body = html.match(/<div class="blog-article-body">([\s\S]*?)<\/div>/)?.[1];
+  assert.ok(body);
+  assert.doesNotMatch(body, /href="https?:|\*\*|<p># /);
+  assert.match(body, /href="\/procurement"/);
+  assert.match(body, /href="\/contact"/);
+  const refs = html.match(/<section class="blog-references"[^>]*>([\s\S]*?)<\/section>/)?.[1];
+  assert.ok(refs);
+  assert.equal((refs.match(/<p>/g) || []).length, 1);
+  assert.equal((refs.match(/href="https?:/g) || []).length, 12);
+  for (const route of ["/", "/blog", "/sitemap.xml"]) {
+    const page = await (await request(route)).text();
+    assert.ok(page.includes(`/blog/${slug}`), route);
+    if (route === "/sitemap.xml") assert.equal(page.split(`<loc>https://clinoromedical.com/blog/${slug}</loc>`).length, 2);
+  }
+  const post = {
+    slug,
+    title: "خرید سامانه کشت خون خودکار",
+    excerpt: "بطری، زمان تشخیص، آلودگی و اتصال LIS",
+    category: "ایران؛ آزمایشگاه میکروب‌شناسی",
+  };
+  assert.equal(filterBlogPosts([post], "کشت خون")[0]?.slug, slug);
+  assert.equal(suggestBlogSearch([post], "زمان تشخیص")[0]?.id, slug);
 });
