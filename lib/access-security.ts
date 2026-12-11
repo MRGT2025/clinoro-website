@@ -40,7 +40,9 @@ export function createAccessVerifier(configuration: AccessConfiguration, options
       let response: Response;
       try {
         response = await fetcher(configuration.issuer + "/cdn-cgi/access/certs", {
-          headers: { Accept: "application/json" }, redirect: "error", signal: AbortSignal.timeout(5000),
+          // Workers rejects redirect:"error" before network I/O. Manual keeps
+          // the fixed key-server boundary; the !response.ok guard rejects 3xx.
+          headers: { Accept: "application/json" }, redirect: "manual", signal: AbortSignal.timeout(5000),
         });
       } catch { throw new Error("Identity keys unavailable"); }
       if (!response.ok) throw new Error("Identity keys unavailable");
