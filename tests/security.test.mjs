@@ -12,7 +12,7 @@ const root = fileURLToPath(new URL("../", import.meta.url));
 await mkdir(join(root, ".sites-runtime"), { recursive: true });
 const temporary = await mkdtemp(join(root, ".sites-runtime/security-tests-"));
 after(() => rm(temporary, { recursive: true, force: true }));
-for (const name of ["access-security", "http-security", "upload-security", "json-ld"]) {
+for (const name of ["access-security", "http-security", "upload-security", "json-ld", "admin-auth-response"]) {
   const source = await readFile(join(root, "lib", name + ".ts"), "utf8");
   const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText
     .replace(/from "\.\/http-security"/g, 'from "./http-security.mjs"');
@@ -20,6 +20,7 @@ for (const name of ["access-security", "http-security", "upload-security", "json
 }
 const load = (name) => import(pathToFileURL(join(temporary, name + ".mjs")).href);
 const { createAccessVerifier, isAdminPath } = await load("access-security");
+const { accessFailureCode } = await load("admin-auth-response");
 const { HttpError, assertSameOrigin, boundedRequest, readJsonBody, readUploadBody, errorResponse, UPLOAD_BODY_BYTES } = await load("http-security");
 const { validateUpload } = await load("upload-security");
 const { serializeJsonLd } = await load("json-ld");
@@ -165,4 +166,10 @@ test("error responses keep actionable status without leaking internal exceptions
   const failure = errorResponse(new Error("private database detail"));
   assert.equal(failure.status, 500);
   assert.equal((await failure.text()).includes("private database"), false);
+});
+
+test("authentication diagnostics contain only fixed reason codes", () => {
+  assert.equal(accessFailureCode(new Error("Expired token")), "token_expired");
+  assert.equal(accessFailureCode(new Error("private token, email or runtime detail")), "verification_unavailable");
+  assert.equal(accessFailureCode({ message: "private detail" }), "verification_unavailable");
 });

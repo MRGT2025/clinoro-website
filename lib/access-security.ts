@@ -16,9 +16,11 @@ function decodePart(part: string): Uint8Array<ArrayBuffer> {
 }
 
 function parsePart(part: string): Claims {
-  const value = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(decodePart(part)));
-  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Invalid token");
-  return value;
+  try {
+    const value = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(decodePart(part)));
+    if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Invalid token");
+    return value;
+  } catch { throw new Error("Invalid token"); }
 }
 
 /** Fixed issuer/audience configuration; never choose a key URL from unverified token fields. */
@@ -35,18 +37,25 @@ export function createAccessVerifier(configuration: AccessConfiguration, options
     if (clock() - refreshedAt < 30_000) return;
     refreshedAt = clock();
     inflight = (async () => {
-      const response = await fetcher(configuration.issuer + "/cdn-cgi/access/certs", {
-        headers: { Accept: "application/json" }, redirect: "error", signal: AbortSignal.timeout(5000),
-      });
+      let response: Response;
+      try {
+        response = await fetcher(configuration.issuer + "/cdn-cgi/access/certs", {
+          headers: { Accept: "application/json" }, redirect: "error", signal: AbortSignal.timeout(5000),
+        });
+      } catch { throw new Error("Identity keys unavailable"); }
       if (!response.ok) throw new Error("Identity keys unavailable");
       const body = await response.text();
       if (body.length > 64 * 1024) throw new Error("Invalid identity keys");
-      const document = JSON.parse(body) as { keys?: Array<JsonWebKey & { kid?: string }> };
+      let document: { keys?: Array<JsonWebKey & { kid?: string }> };
+      try { document = JSON.parse(body); } catch { throw new Error("Invalid identity keys"); }
+      if (!document) throw new Error("Invalid identity keys");
       if (!Array.isArray(document.keys) || document.keys.length > 16) throw new Error("Invalid identity keys");
       const fresh = new Map<string, CryptoKey>();
       for (const key of document.keys) {
         if (key.kty !== "RSA" || !key.kid || (key.alg && key.alg !== "RS256") || (key.use && key.use !== "sig")) continue;
-        fresh.set(key.kid, await crypto.subtle.importKey("jwk", key, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]));
+        try {
+          fresh.set(key.kid, await crypto.subtle.importKey("jwk", key, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]));
+        } catch { throw new Error("Invalid identity keys"); }
       }
       if (!fresh.size) throw new Error("Invalid identity keys");
       keys = fresh;

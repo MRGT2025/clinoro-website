@@ -3,6 +3,7 @@ import { handleImageOptimization, DEFAULT_DEVICE_SIZES, DEFAULT_IMAGE_SIZES } fr
 import handler from "vinext/server/app-router-entry";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createAccessVerifier, isAdminPath, trustedSitesIdentity, type AuthenticatedUser } from "../lib/access-security";
+import { accessFailureCode, adminUnauthorizedResponse } from "../lib/admin-auth-response";
 
 // Defined by the build target, never inferred from a request header or hostname.
 declare const __CLINORO_TRUSTED_SITES_AUTH__: boolean;
@@ -84,7 +85,10 @@ const worker = {
         verifierConfiguration = configurationKey;
       }
       try { user = await verifier(request.headers.get("cf-access-jwt-assertion")); }
-      catch { return withSecurityHeaders(Response.json({ error: "Unauthorized" }, { status: 401 }), url); }
+      catch (error) {
+        console.warn("clinoro_admin_auth_failed", { code: accessFailureCode(error) });
+        return withSecurityHeaders(adminUnauthorizedResponse(request), url);
+      }
     }
     const cleanHeaders = new Headers(request.headers);
     for (const name of ["oai-authenticated-user-email", "oai-authenticated-user-full-name", "oai-authenticated-user-full-name-encoding", "cf-access-authenticated-user-email"]) cleanHeaders.delete(name);

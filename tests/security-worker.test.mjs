@@ -101,3 +101,24 @@ test("encoded admin path cannot bypass production authentication", async () => {
   const response = await call("/api/%61dmin/revisions", { "oai-authenticated-user-email": "dummy-owner@example.test" });
   assert.equal(response.status, 401);
 });
+
+test("unauthenticated browser navigation gets recovery controls without reading admin data", async () => {
+  reads = 0;
+  const response = await call("/admin", { accept: "text/html" });
+  assert.equal(response.status, 401);
+  assert.match(response.headers.get("content-type"), /text\/html/);
+  assert.equal(response.headers.get("cache-control"), "private, no-store");
+  assert.equal(response.headers.get("x-robots-tag"), "noindex, nofollow");
+  const html = await response.text();
+  assert.match(html, /lang="fa" dir="rtl"/);
+  assert.match(html, /href="\/cdn-cgi\/access\/logout"/);
+  assert.match(html, /href="\/admin"/);
+  assert.equal(reads, 0);
+  const api = await call("/api/admin/users", { accept: "text/html" });
+  assert.equal(api.status, 401);
+  assert.deepEqual(await api.json(), { error: "Unauthorized" });
+  const head = await call("/admin", { accept: "text/html" }, { method: "HEAD" });
+  assert.equal(head.status, 401);
+  assert.equal(await head.text(), "");
+  assert.equal(reads, 0);
+});
