@@ -186,10 +186,27 @@ function publicPageCacheKey(request: Request, url: URL): string | null {
   const headers = request.headers;
   if (headers.has("cookie") || headers.has("authorization") || headers.has("cf-access-jwt-assertion")) return null;
   if (headers.has("rsc") || headers.has("next-router-state-tree") || headers.has("next-router-prefetch") || headers.has("next-router-segment-prefetch") || headers.has("next-url")) return null;
-  if (!(headers.get("accept") || "").includes("text/html")) return null;
+  if (!acceptsPublicHtml(headers.get("accept"))) return null;
   // Tracking parameters do not change the page; any other query (e.g. ?q= search) renders live.
   for (const name of url.searchParams.keys()) if (!TRACKING_PARAMETER.test(name)) return null;
   return path;
+}
+
+// Missing Accept and wildcard media ranges allow HTML too (e.g. curl and
+// crawlers). Do not force those anonymous document requests through SSR on
+// every visit. An explicit, more-specific q=0 still excludes HTML.
+function acceptsPublicHtml(accept: string | null): boolean {
+  if (!accept?.trim()) return true;
+  const ranges = accept.toLowerCase().split(",").map(part => {
+    const [type, ...parameters] = part.trim().split(";");
+    const quality = parameters.map(value => value.trim()).find(value => value.startsWith("q="));
+    return { type: type.trim(), q: quality ? Number(quality.slice(2)) : 1 };
+  });
+  for (const type of ["text/html", "text/*", "*/*"]) {
+    const matches = ranges.filter(range => range.type === type);
+    if (matches.length) return matches.some(range => Number.isFinite(range.q) && range.q > 0 && range.q <= 1);
+  }
+  return false;
 }
 
 async function contentGeneration(env: Env): Promise<string> {
