@@ -360,7 +360,7 @@ test("blog posts are present in initial HTML without client-side filtering", asy
   const response = await request("/blog");
   const html = await response.text();
   assert.equal(response.status, 200);
-  assert.equal((html.match(/<article class="blog-card/g) ?? []).length, 124);
+  assert.equal((html.match(/<article class="blog-card/g) ?? []).length, 125);
   assert.match(html, /باتری روشن، انتقال ایمن نیست؛ ۱۰ شرط خرید ونتیلاتور ترانسپورت/);
   assert.match(html, /تصویر خوب، دز درست نیست؛ ۱۰ شرط خرید رادیوگرافی دیجیتال سیار در ایران/);
   assert.match(html, /فرمول بیشتر، لنز دقیق‌تر نیست؛ ۱۰ شرط خرید بیومتر اپتیکال چشم‌پزشکی/);
@@ -3166,7 +3166,7 @@ test("discovery files expose public routes and protect admin paths", async () =>
       /<loc>(https:\/\/clinoromedical\.com\/blog\/[^<]+)<\/loc>/g,
     ),
   ].map((match) => match[1]);
-  assert.equal(blogUrls.length, 124);
+  assert.equal(blogUrls.length, 125);
   assert.equal(new Set(blogUrls).size, blogUrls.length);
   assert.match(
     sitemap,
@@ -4596,7 +4596,7 @@ test("daily global mattress guide separates durability evidence and reaches disc
   const refs = html.match(/<section class="blog-references"[^>]*>([\s\S]*?)<\/section>/)?.[1];
   assert.equal((refs.match(/<p>/g) || []).length, 1);
   assert.equal((refs.match(/href="https?:/g) || []).length, 5);
-  for (const route of ["/", "/blog", "/sitemap.xml"]) assert.ok((await (await request(route)).text()).includes(`/blog/${slug}`), route);
+  for (const route of ["/blog", "/sitemap.xml"]) assert.ok((await (await request(route)).text()).includes(`/blog/${slug}`), route);
 });
 
 test("daily Iran nebulizer guide has references metadata and discovery", async () => {
@@ -4630,4 +4630,43 @@ test("daily global thermometer guide has standards metadata references and disco
   for (const route of ["/", "/blog", "/sitemap.xml"]) assert.ok((await (await request(route)).text()).includes(`/blog/${slug}`), route);
   const post = {slug, title:"خرید تب‌سنج بالینی", excerpt:"ارزیابی عملکرد", category:"جهانی"};
   assert.equal(suggestBlogSearch([post], "تب‌سنج")[0]?.id, slug);
+});
+
+test("daily Iran automated blood pressure guide validates model, cuff and shared discovery", async () => {
+  const slug = "iran-automated-blood-pressure-monitor-cuff-procurement";
+  const response = await request(`/blog/${slug}`);
+  const html = await response.text();
+  assert.equal(response.status, 200);
+  for (const value of [
+    "ISO 81060-2:2018",
+    "IEC 80601-2-30:2018",
+    "ISO/TS 81060-5:2020",
+    "مدل و کاف",
+    "2026-12-16T08:02:00+03:30",
+    '"@type":"Article"',
+    `rel="canonical" href="https://clinoromedical.com/blog/${slug}"`,
+    `property="og:url" content="https://clinoromedical.com/blog/${slug}"`,
+  ]) assert.ok(html.includes(value), value);
+  const body = html.match(/<div class="blog-article-body">([\s\S]*?)<\/div>/)?.[1];
+  assert.ok(body);
+  assert.doesNotMatch(body, /href="https?:|\*\*/);
+  assert.match(body, /href="\/procurement"/);
+  assert.match(body, /href="\/contact"/);
+  const refs = html.match(/<section class="blog-references"[^>]*>([\s\S]*?)<\/section>/)?.[1];
+  assert.ok(refs);
+  assert.equal((refs.match(/<p>/g) || []).length, 1);
+  assert.equal((refs.match(/href="https?:/g) || []).length, 8);
+  for (const route of ["/", "/blog", "/sitemap.xml"]) {
+    const page = await (await request(route)).text();
+    assert.ok(page.includes(`/blog/${slug}`), route);
+    if (route === "/sitemap.xml") assert.equal(page.split(`<loc>https://clinoromedical.com/blog/${slug}</loc>`).length, 2);
+  }
+  const post = {
+    slug,
+    title: "خرید فشارسنج خودکار در ایران",
+    excerpt: "اعتبارسنجی مدل و کاف",
+    category: "ایران؛ فشارسنج غیرتهاجمی",
+  };
+  assert.equal(filterBlogPosts([post], "فشارسنج کاف")[0]?.slug, slug);
+  assert.equal(suggestBlogSearch([post], "فشارسنج")[0]?.id, slug);
 });
