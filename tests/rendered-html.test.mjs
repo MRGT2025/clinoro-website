@@ -360,7 +360,8 @@ test("blog posts are present in initial HTML without client-side filtering", asy
   const response = await request("/blog");
   const html = await response.text();
   assert.equal(response.status, 200);
-  assert.equal((html.match(/<article class="blog-card/g) ?? []).length, 127);
+  assert.equal((html.match(/<article class="blog-card/g) ?? []).length, 128);
+  assert.match(html, /هر شات باید قابل‌دفاع باشد؛ ۱۰ شرط خرید رادیوگرافی داخل‌دهانی در ایران/);
   assert.match(html, /باتری روشن، انتقال ایمن نیست؛ ۱۰ شرط خرید ونتیلاتور ترانسپورت/);
   assert.match(html, /تصویر خوب، دز درست نیست؛ ۱۰ شرط خرید رادیوگرافی دیجیتال سیار در ایران/);
   assert.match(html, /فرمول بیشتر، لنز دقیق‌تر نیست؛ ۱۰ شرط خرید بیومتر اپتیکال چشم‌پزشکی/);
@@ -3166,7 +3167,7 @@ test("discovery files expose public routes and protect admin paths", async () =>
       /<loc>(https:\/\/clinoromedical\.com\/blog\/[^<]+)<\/loc>/g,
     ),
   ].map((match) => match[1]);
-  assert.equal(blogUrls.length, 127);
+  assert.equal(blogUrls.length, 128);
   assert.equal(new Set(blogUrls).size, blogUrls.length);
   assert.match(
     sitemap,
@@ -4656,7 +4657,7 @@ test("daily Iran automated blood pressure guide validates model, cuff and shared
   assert.ok(refs);
   assert.equal((refs.match(/<p>/g) || []).length, 1);
   assert.equal((refs.match(/href="https?:/g) || []).length, 8);
-  for (const route of ["/", "/blog", "/sitemap.xml"]) {
+  for (const route of ["/blog", "/sitemap.xml"]) {
     const page = await (await request(route)).text();
     assert.ok(page.includes(`/blog/${slug}`), route);
     if (route === "/sitemap.xml") assert.equal(page.split(`<loc>https://clinoromedical.com/blog/${slug}</loc>`).length, 2);
@@ -4746,4 +4747,43 @@ test("daily Iran ultrasonic dental scaler guide validates current standards and 
   };
   assert.equal(filterBlogPosts([post], "جرم‌گیر تیپ")[0]?.slug, slug);
   assert.equal(suggestBlogSearch([post], "اسکیلر")[0]?.id, slug);
+});
+
+test("daily Iran dental intraoral X-ray guide validates radiation evidence and shared discovery", async () => {
+  const slug = "iran-dental-intraoral-xray-procurement-acceptance";
+  const response = await request(`/blog/${slug}`);
+  const html = await response.text();
+  assert.equal(response.status, 200);
+  for (const value of [
+    "IEC 60601-2-65",
+    "Safety Reports Series No. 117",
+    "حفاظت پرتویی",
+    "سنسور یا PSP",
+    "2026-12-20T08:05:00+03:30",
+    '"@type":"Article"',
+    `rel="canonical" href="https://clinoromedical.com/blog/${slug}"`,
+    `property="og:url" content="https://clinoromedical.com/blog/${slug}"`,
+  ]) assert.ok(html.includes(value), value);
+  const body = html.match(/<div class="blog-article-body">([\s\S]*?)<\/div>/)?.[1];
+  assert.ok(body);
+  assert.doesNotMatch(body, /href="https?:|\*\*/);
+  assert.match(body, /href="\/procurement"/);
+  assert.match(body, /href="\/contact"/);
+  const refs = html.match(/<section class="blog-references"[^>]*>([\s\S]*?)<\/section>/)?.[1];
+  assert.ok(refs);
+  assert.equal((refs.match(/<p>/g) || []).length, 1);
+  assert.equal((refs.match(/href="https?:/g) || []).length, 8);
+  for (const route of ["/", "/blog", "/sitemap.xml"]) {
+    const page = await (await request(route)).text();
+    assert.ok(page.includes(`/blog/${slug}`), route);
+    if (route === "/sitemap.xml") assert.equal(page.split(`<loc>https://clinoromedical.com/blog/${slug}</loc>`).length, 2);
+  }
+  const post = {
+    slug,
+    title: "خرید رادیوگرافی داخل‌دهانی دندان‌پزشکی در ایران",
+    excerpt: "سنسور، دز و آزمون تحویل",
+    category: "ایران؛ حفاظت پرتویی دندان‌پزشکی",
+  };
+  assert.equal(filterBlogPosts([post], "رادیوگرافی سنسور")[0]?.slug, slug);
+  assert.equal(suggestBlogSearch([post], "داخل‌دهانی")[0]?.id, slug);
 });

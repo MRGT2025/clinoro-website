@@ -1,3 +1,4 @@
+import { dailyBlogPosts20261220 } from "./daily-blog-posts-2026-12-20";
 import { dailyBlogPosts20261218 } from "./daily-blog-posts-2026-12-18";
 import { dailyBlogPosts20261217 } from "./daily-blog-posts-2026-12-17";
 import { dailyBlogPosts20261216 } from "./daily-blog-posts-2026-12-16";
@@ -1467,6 +1468,7 @@ export const defaultSiteContent: SiteContent = {
     ],
   },
   blogPosts: [
+    ...dailyBlogPosts20261220,
     ...dailyBlogPosts20261218,
     ...dailyBlogPosts20261217,
     ...dailyBlogPosts20261216,
